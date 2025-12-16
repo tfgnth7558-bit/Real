@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마지막 열차는 도착하지 않았다</title>
+
+<style>
+body {
+  margin:0;
+  background:#0e0e16;
+  color:#f2f2f2;
+  font-family:-apple-system, BlinkMacSystemFont, sans-serif;
+}
+#game {
+  max-width:420px;
+  margin:auto;
+  padding:12px;
+}
+#status {
+  display:flex;
+  justify-content:space-between;
+  font-size:14px;
+}
+#portrait {
+  margin-top:8px;
+  height:260px;
+  background:#1a1a28;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+#name {
+  margin:8px 0;
+  font-weight:bold;
+}
+#text {
+  min-height:90px;
+  line-height:1.6;
+}
+.choice {
+  background:#26263d;
+  padding:10px;
+  border-radius:6px;
+  margin-top:8px;
+}
+.choice:hover {
+  background:#353560;
+}
+</style>
+</head>
+
+<body>
+<div id="game">
+  <div id="status">
+    <div>❤️ <span id="hp"></span></div>
+    <div>💰 <span id="money"></span></div>
+  </div>
+
+  <div id="portrait"></div>
+  <div id="name"></div>
+  <div id="text"></div>
+  <div id="choices"></div>
+</div>
+
+<script>
+let hp = 100;
+let money = 50;
+let affection = { A:0, B:0, C:0 };
+let day = 1;
+
+const hpEl = document.getElementById('hp');
+const moneyEl = document.getElementById('money');
+const portraitEl = document.getElementById('portrait');
+const nameEl = document.getElementById('name');
+const textEl = document.getElementById('text');
+const choicesEl = document.getElementById('choices');
+
+const characters = {
+  P:{name:'나'},
+  A:{name:'도윤'},
+  B:{name:'세진'},
+  C:{name:'하린'}
+};
+
+function drawCharacter(id){
+  portraitEl.innerHTML='';
+  if(id==='N') return;
+
+  const c=document.createElement('canvas');
+  c.width=160; c.height=240;
+  c.style.imageRendering='pixelated';
+  const ctx=c.getContext('2d');
+
+  const palette={
+    P:{hair:'#ffd54f',skin:'#ffccbc',eye:'#6a5acd'},
+    A:{hair:'#212121',skin:'#bcaaa4',eye:'#1e88e5'},
+    B:{hair:'#4db6ac',skin:'#ffe0b2',eye:'#fbc02d'},
+    C:{hair:'#424242',skin:'#d7ccc8',eye:'#ff7043'}
+  };
+  const p=palette[id];
+
+  ctx.fillStyle=p.hair;
+  ctx.fillRect(40,10,80,60);
+  ctx.fillStyle=p.skin;
+  ctx.fillRect(50,60,60,70);
+  ctx.fillStyle=p.eye;
+  ctx.fillRect(65,90,5,5);
+  ctx.fillRect(90,90,5,5);
+  ctx.fillStyle='#333';
+  ctx.fillRect(75,115,10,3);
+
+  portraitEl.appendChild(c);
+}
+
+function updateStatus(){
+  hpEl.textContent=hp;
+  moneyEl.textContent=money;
+}
+
+function show(scene){
+  nameEl.textContent=characters[scene.char]?.name||'';
+  textEl.textContent=scene.text;
+  choicesEl.innerHTML='';
+  drawCharacter(scene.char);
+  updateStatus();
+
+  scene.choices.forEach(ch=>{
+    const d=document.createElement('div');
+    d.className='choice';
+    d.textContent=ch.text;
+    d.onclick=()=>{
+      if(ch.hp) hp+=ch.hp;
+      if(ch.money) money+=ch.money;
+      if(ch.aff) affection[ch.aff]+=ch.val;
+      if(ch.next) show(scenes[ch.next]);
+    };
+    choicesEl.appendChild(d);
+  });
+}
+
+function checkEnding(){
+  if(affection.A>=5) return 'endA';
+  if(affection.B>=5) return 'endB';
+  if(affection.C>=5) return 'endC';
+  if(money>=150) return 'endMoney';
+  if(hp>=150) return 'endSelf';
+  return 'endTime';
+}
+
+const scenes={
+start:{
+  char:'P',
+  text:`${day}일째 밤. 마지막 열차는 여전히 오지 않는다.`,
+  choices:[
+    {text:'도윤에게 간다',aff:'A',val:1,next:'A'},
+    {text:'세진과 이야기한다',aff:'B',val:1,next:'B'},
+    {text:'하린을 따라간다',aff:'C',val:1,next:'C'},
+    {text:'편의점 아르바이트를 한다 (+돈)',money:20,next:'loop'},
+    {text:'집에 가서 밥을 먹는다 (+체력)',hp:20,next:'loop'}
+  ]
+},
+A:{
+  char:'A',
+  text:'도윤은 조용히 네 옆에 선다.',
+  choices:[
+    {text:'함께 조사한다 (+돈)',money:10,next:'loop'},
+    {text:'그의 이야기를 듣는다',aff:'A',val:1,next:'loop'}
+  ]
+},
+B:{
+  char:'B',
+  text:'세진은 웃으며 커피를 건넨다.',
+  choices:[
+    {text:'마신다 (+체력)',hp:10,next:'loop'},
+    {text:'산책한다',aff:'B',val:1,next:'loop'}
+  ]
+},
+C:{
+  char:'C',
+  text:'하린은 시간에 대해 이야기한다.',
+  choices:[
+    {text:'믿는다',aff:'C',val:1,next:'loop'},
+    {text:'의심한다',next:'loop'}
+  ]
+},
+loop:{
+  char:'P',
+  text:'밤은 끝나지 않는다. 하지만 나는 변하고 있다.',
+  choices:[
+    {text:'다시 플랫폼으로',next:'start'},
+    {text:'결말을 마주한다',next:'ending'}
+  ]
+},
+ending:{
+  char:'N',
+  text:'선택의 끝에서 나는 깨닫는다.',
+  choices:[
+    {text:'엔딩으로',next:checkEnding()}
+  ]
+},
+endA:{char:'A',text:'도윤과 함께 새로운 시간을 선택했다.',choices:[]},
+endB:{char:'B',text:'세진과 웃으며 밤을 건넜다.',choices:[]},
+endC:{char:'C',text:'하린과 시간의 의미를 이해했다.',choices:[]},
+endMoney:{char:'P',text:'나는 스스로 살아갈 힘을 얻었다.',choices:[]},
+endSelf:{char:'P',text:'나 자신을 가장 사랑하게 되었다.',choices:[]},
+endTime:{char:'P',text:'열차는 오지 않았지만, 괜찮았다.',choices:[]}
+};
+
+show(scenes.start);
+</script>
+</body>
+</html>
